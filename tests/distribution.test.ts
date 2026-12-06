@@ -313,6 +313,22 @@ describe('distribution.ts', () => {
         )
       })
 
+      it('Fraction', () => {
+        class MyDistribution extends Distribution {
+          protected override distribution(ctx: DistributionCtx) {
+            ctx.rangeFrom([986, frac(1121, 2), frac(624, 2)])
+          }
+        }
+
+        const distribution = new MyDistribution()
+        const expected = new ArithmeticRange(3717n, 1972n, 3093n)
+        assert.deepStrictEqual(distribution.encode([1]), expected)
+        assert.deepStrictEqual(
+          distribution.decode(frac(expected.low, expected.den)),
+          [1],
+        )
+      })
+
       it('Sign flipped', () => {
         class MyDistribution extends Distribution {
           protected override distribution(ctx: DistributionCtx) {
