@@ -5,9 +5,17 @@ export function abs(v: bigint) {
 export function gcd(a: bigint, b: bigint) {
   a = abs(a)
   b = abs(b)
-  if (a < b) [a, b] = [b, a]
+  if (a < b) {
+    const t = a
+    a = b
+    b = t
+  }
 
-  while (b) [a, b] = [b, a % b]
+  while (b) {
+    const r = a % b
+    a = b
+    b = r
+  }
   return a
 }
 
@@ -18,9 +26,7 @@ export function ceilFraction(num: bigint, den: bigint) {
 }
 
 export function isValidArithmeticRange(den: bigint, low: bigint, high: bigint) {
-  const sign = den < 0n ? -1n : 1n
-  const denAbs = den * sign
-  const lowAbs = low * sign
-  const highAbs = high * sign
-  return 0n <= lowAbs && lowAbs < highAbs && highAbs <= denAbs
+  return den >= 0n
+    ? 0n <= low && low < high && high <= den
+    : 0n >= low && low > high && high >= den
 }
