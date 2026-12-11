@@ -1,30 +1,29 @@
 import assert from 'assert'
 import {
-  DistributionSerializer,
-  BASE94_CODER,
-  Protocol,
+  BASE94,
+  DigitEncoder,
+  DigitDecoder,
   frac,
   type DistributionCtx,
 } from 'arithcode'
 
-class VarUintDistribution extends DistributionSerializer<number> {
-  breakingUnit = frac(1, 500)
+function varUintSerialize(input: number) {
+  const arr = Array<number>(input + 1).fill(1)
+  arr[input] = 0
+  return arr
+}
 
-  override serialize(input: number) {
-    const arr = Array<number>(input + 1).fill(1)
-    arr[input] = 0
-    return arr
+function varUintDistribution(
+  ctx: DistributionCtx,
+  breakingUnit = frac(1, 500),
+) {
+  let int = 0
+  for (;;) {
+    const v = ctx.range([breakingUnit])
+    if (!v) break
+    ++int
   }
-
-  protected override distribution(ctx: DistributionCtx) {
-    let int = 0
-    for (;;) {
-      const v = ctx.range([this.breakingUnit])
-      if (!v) break
-      ++int
-    }
-    return int
-  }
+  return int
 }
 
 interface Position {
@@ -32,27 +31,27 @@ interface Position {
   y: number
 }
 
-class PositionDistribution extends DistributionSerializer<Position> {
-  protected varUint = new VarUintDistribution()
+function positionSerialize(input: Position): number[] {
+  return [...varUintSerialize(input.x), ...varUintSerialize(input.y)]
+}
 
-  protected override serialize(input: Position): number[] {
-    return [
-      ...this.varUint.serialize(input.x),
-      ...this.varUint.serialize(input.y),
-    ]
-  }
-
-  protected override distribution(ctx: DistributionCtx): Position {
-    return {
-      x: ctx.use(this.varUint),
-      y: ctx.use(this.varUint),
-    }
+function positionDistribution(ctx: DistributionCtx): Position {
+  return {
+    x: varUintDistribution(ctx),
+    y: varUintDistribution(ctx),
   }
 }
 
-const distribution = new PositionDistribution()
-const coder = BASE94_CODER
-const protocol = new Protocol(distribution, coder)
+function encodePosition(input: Position) {
+  const ctx = new DigitEncoder(BASE94, positionSerialize(input))
+  positionDistribution(ctx)
+  return ctx.finalize()
+}
+
+function decodePosition(input: string) {
+  const ctx = new DigitDecoder(BASE94, input)
+  return positionDistribution(ctx)
+}
 
 function gaussianRandom(): Position {
   const r = Math.sqrt(-2 * Math.log(1 - Math.random()))
@@ -71,8 +70,8 @@ const pos = {
 }
 console.log(`Position: (${pos.x}, ${pos.y})`)
 
-const encoded = protocol.encode(pos)
+const encoded = encodePosition(pos)
 console.log(`Encoded: ${encoded}`)
 
-const decoded = protocol.decode(encoded)
+const decoded = decodePosition(encoded)
 assert.deepStrictEqual(decoded, pos)

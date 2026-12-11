@@ -1,8 +1,8 @@
 import assert from 'node:assert'
 import {
-  DistributionSerializer,
-  BASE94_CODER,
-  Protocol,
+  BASE94,
+  DigitEncoder,
+  DigitDecoder,
   frac,
   type DistributionCtx,
 } from 'arithcode'
@@ -34,70 +34,75 @@ interface Fruit {
   name: (typeof fruits)[number]
 }
 
-class FoodDistribution extends DistributionSerializer<Food> {
-  protected override serialize(input: Food) {
-    switch (input.kind) {
-      case 'vegetable':
-        return [0, vegetables.indexOf(input.name)]
-      case 'fast-food':
-        return [1, fastFoods.indexOf(input.name)]
-      case 'fruit':
-        return [2, fruits.indexOf(input.name)]
-    }
+function foodSerialize(input: Food) {
+  switch (input.kind) {
+    case 'vegetable':
+      return [0, vegetables.indexOf(input.name)]
+    case 'fast-food':
+      return [1, fastFoods.indexOf(input.name)]
+    case 'fruit':
+      return [2, fruits.indexOf(input.name)]
   }
+}
 
-  protected override distribution(ctx: DistributionCtx): Food {
-    const kind = ctx.range([
+function foodDistribution(ctx: DistributionCtx): Food {
+  const kind = ctx.range([
+    // Vegetables
+    frac(1, 5),
+    // Fast foods
+    frac(2, 3),
+    // Fruits
+  ])
+
+  switch (kind) {
+    case 0: {
       // Vegetables
-      frac(1, 5),
+      const idx = ctx.range([
+        // Potato
+        frac(1, 3),
+        // Carrot
+        frac(3, 4),
+        // Onion
+      ])
+      return { kind: 'vegetable', name: vegetables[idx] }
+    }
+    case 1: {
       // Fast foods
-      frac(2, 3),
+      const idx = ctx.range([
+        // Pizza
+        frac(2, 5),
+        // Hamburger
+        frac(5, 8),
+        // Fried chicken
+      ])
+      return { kind: 'fast-food', name: fastFoods[idx] }
+    }
+    case 2: {
       // Fruits
-    ])
-
-    switch (kind) {
-      case 0: {
-        // Vegetables
-        const idx = ctx.range([
-          // Potato
-          frac(1, 3),
-          // Carrot
-          frac(3, 4),
-          // Onion
-        ])
-        return { kind: 'vegetable', name: vegetables[idx] }
-      }
-      case 1: {
-        // Fast foods
-        const idx = ctx.range([
-          // Pizza
-          frac(2, 5),
-          // Hamburger
-          frac(5, 8),
-          // Fried chicken
-        ])
-        return { kind: 'fast-food', name: fastFoods[idx] }
-      }
-      case 2: {
-        // Fruits
-        const idx = ctx.range([
-          // Apple
-          frac(2, 5),
-          // Banana
-          frac(8, 17),
-          // Orange
-          frac(7, 9),
-          // Strawberry
-        ])
-        return { kind: 'fruit', name: fruits[idx] }
-      }
+      const idx = ctx.range([
+        // Apple
+        frac(2, 5),
+        // Banana
+        frac(8, 17),
+        // Orange
+        frac(7, 9),
+        // Strawberry
+      ])
+      return { kind: 'fruit', name: fruits[idx] }
     }
   }
 }
 
-const distribution = new FoodDistribution()
-const coder = BASE94_CODER
-const protocol = new Protocol(distribution, coder)
+function encodeFood(input: Food) {
+  const ctx = new DigitEncoder(BASE94, foodSerialize(input))
+  foodDistribution(ctx)
+  return ctx.finalize()
+}
+
+function decodeFood(input: string) {
+  const ctx = new DigitDecoder(BASE94, input)
+  return foodDistribution(ctx)
+}
 
 function pickRandom<T>(arr: readonly T[]) {
   return arr[Math.floor(Math.random() * arr.length)] as T
@@ -119,8 +124,8 @@ function pickFood(): Food {
 const food = pickFood()
 console.log(`My food: ${food.name} (${food.kind})`)
 
-const encoded = protocol.encode(food)
+const encoded = encodeFood(food)
 console.log(`Encoded: ${encoded}`)
 
-const decoded = protocol.decode(encoded)
+const decoded = decodeFood(encoded)
 assert.deepStrictEqual(decoded, food)

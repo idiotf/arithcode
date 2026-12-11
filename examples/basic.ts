@@ -1,27 +1,27 @@
 import assert from 'node:assert'
 import {
-  Distribution,
-  BASE94_CODER,
-  Protocol,
+  BASE94,
+  DigitEncoder,
+  DigitDecoder,
   frac,
   type DistributionCtx,
 } from 'arithcode'
 
-class MyDistribution extends Distribution {
-  protected override distribution(ctx: DistributionCtx) {
-    ctx.range([frac(1, 3), frac(2, 3)])
-    ctx.range([frac(1, 3), frac(2, 3)])
-    ctx.range([frac(1, 3), frac(2, 3)])
-  }
+function myDistribution(ctx: DistributionCtx) {
+  ctx.range([frac(1, 3), frac(2, 3)])
+  ctx.range([frac(1, 3), frac(2, 3)])
+  ctx.range([frac(1, 3), frac(2, 3)])
 }
 
-const distribution = new MyDistribution()
-const coder = BASE94_CODER
-const protocol = new Protocol(distribution, coder)
-
 const data = [0, 1, 2]
-const encoded = protocol.encode(data)
-const decoded = protocol.decode(encoded)
+
+const encoder = new DigitEncoder(BASE94, data)
+myDistribution(encoder)
+const encoded = encoder.finalize()
+
+const decoder = new DigitDecoder(BASE94, encoded)
+myDistribution(decoder)
+const decoded = decoder.finalize()
 
 console.log('encoded:', encoded)
 assert.deepStrictEqual(data, decoded)
