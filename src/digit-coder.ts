@@ -1,6 +1,14 @@
 import { ceilFraction, commonDenominator, toFraction } from './utils'
 import type { DistributionCtx, Range, RangeIdx } from './distribution'
 
+function startDuringEncodingError() {
+  return RangeError('Cannot call start() during encoding')
+}
+
+function startDuringDecodingError() {
+  return RangeError('Cannot call start() during decoding')
+}
+
 function invalidInputError(currentIdx: number, rangeLength: number, i: number) {
   return RangeError(
     `Invalid encoding input data at index ${currentIdx}: ` +
@@ -16,12 +24,26 @@ function zeroRangeError(currentIdx: number, i: number) {
 }
 
 abstract class PreciseEncoder implements DistributionCtx {
+  input: number[] | null = null
+
   private currentIdx = 0
   protected currentLow = 0n
   protected currentHigh = 1n
   protected currentDen = 1n
 
-  constructor(public input?: number[]) {}
+  start(input: number[]) {
+    if (this.input !== null) {
+      throw startDuringEncodingError()
+    }
+
+    this.input = input
+    this.currentIdx = 0
+    this.currentLow = 0n
+    this.currentHigh = 1n
+    this.currentDen = 1n
+
+    return this
+  }
 
   range<const T extends Range>(range: T) {
     const rangeLength = range.length
@@ -72,20 +94,31 @@ abstract class PreciseEncoder implements DistributionCtx {
   }
 
   finalize() {
-    this.currentIdx = 0
-    this.currentLow = 0n
-    this.currentHigh = 1n
-    this.currentDen = 1n
+    this.input = null
   }
 }
 
-abstract class PreciseDecoder implements DistributionCtx {
+abstract class PreciseDecoder<TInput> implements DistributionCtx {
   private currentOutput: number[] = []
   protected currentLow = 0n
   protected currentHigh = 1n
   protected currentDen = 1n
 
-  abstract input?: unknown
+  input: TInput | null = null
+
+  start(input: TInput) {
+    if (this.input !== null) {
+      throw startDuringDecodingError()
+    }
+
+    this.input = input
+    this.currentOutput = []
+    this.currentLow = 0n
+    this.currentHigh = 1n
+    this.currentDen = 1n
+
+    return this
+  }
 
   range<const T extends Range>(range: T): RangeIdx<T> {
     const rangeLength = range.length
@@ -147,25 +180,16 @@ abstract class PreciseDecoder implements DistributionCtx {
   }
 
   finalize() {
-    const output = this.currentOutput
-
-    this.currentOutput = []
-    this.currentLow = 0n
-    this.currentHigh = 1n
-    this.currentDen = 1n
-
-    return output
+    this.input = null
+    return this.currentOutput
   }
 
   protected abstract parseInputMore(): void
 }
 
 export class DigitEncoder extends PreciseEncoder {
-  constructor(
-    public digits: string,
-    input?: number[],
-  ) {
-    super(input)
+  constructor(public digits: string) {
+    super()
   }
 
   override finalize(): string {
@@ -218,13 +242,10 @@ export class DigitEncoder extends PreciseEncoder {
   }
 }
 
-export class DigitDecoder extends PreciseDecoder {
+export class DigitDecoder extends PreciseDecoder<string> {
   private currentIdx = 0
 
-  constructor(
-    public digits: string,
-    public input?: string,
-  ) {
+  constructor(public digits: string) {
     super()
   }
 

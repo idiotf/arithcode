@@ -101,13 +101,13 @@ function foodDistribution(ctx: DistributionCtx) {
 }
 
 function encodeFood(input: Food) {
-  const ctx = new DigitEncoder(BASE94, foodSerialize(input))
+  const ctx = new DigitEncoder(BASE94).start(foodSerialize(input))
   foodDistribution(ctx)
   return ctx.finalize()
 }
 
 function decodeFood(input: string) {
-  const ctx = new DigitDecoder(BASE94, input)
+  const ctx = new DigitDecoder(BASE94).start(input)
   foodDistribution(ctx)
   return foodDeserialize(ctx.finalize())
 }
