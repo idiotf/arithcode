@@ -229,11 +229,12 @@ export class DigitDecoder extends PreciseDecoder {
   }
 
   protected parseInputMore() {
-    // TODO: do not trust currentDen
-    const { currentIdx, input } = this
+    const { input, currentIdx, currentLow, currentHigh } = this
+    const width = currentHigh - currentLow
+
     if (currentIdx >= input!.length) {
-      this.currentLow = this.currentLow * 2n + 1n
-      this.currentHigh = this.currentHigh * 2n - 1n
+      this.currentLow = currentLow * 2n + width
+      this.currentHigh = currentHigh * 2n - width
       this.currentDen *= 2n
       return
     }
@@ -247,10 +248,12 @@ export class DigitDecoder extends PreciseDecoder {
       throw TypeError('Invalid char received: ' + char)
     }
 
-    const low = this.currentLow * digits + BigInt(charIdx)
+    const low = currentLow * digits + BigInt(charIdx) * width
     this.currentLow = low
-    this.currentHigh = low + 1n
+    this.currentHigh = low + width
     this.currentDen *= digits
+
+    this.currentIdx = currentIdx + 1
   }
 
   override finalize() {
