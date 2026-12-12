@@ -1,3 +1,5 @@
+// TODO: edit this example for v0.6.0
+
 import seedrandom from 'seedrandom'
 import {
   Distribution,

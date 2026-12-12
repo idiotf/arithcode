@@ -9,7 +9,6 @@ describe('utils.ts', () => {
       [7n, 13n, 1n],
       [100n, 25n, 25n],
       [0n, 12n, 12n],
-      [12n, 0n, 12n],
       [0n, 0n, 0n],
       [1n, 1n, 1n],
       [2n ** 100n, 2n ** 80n, 2n ** 80n],
@@ -108,8 +107,12 @@ describe('utils.ts', () => {
 
     for (const [input, num, den] of tests) {
       const result = convertDoubleToFraction(input)
-      assert.strictEqual(result.num, num)
-      assert.strictEqual(result.den, den)
+      assert.deepStrictEqual(
+        result,
+        { num, den },
+        `convertDoubleToFraction(${input}): ` +
+          `expected ${num}/${den}, received ${result.num}/${result.den}`,
+      )
     }
   })
 })

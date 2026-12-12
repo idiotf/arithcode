@@ -48,17 +48,23 @@ abstract class PreciseDecoder implements DistributionCtx {
 }
 
 export class DigitEncoder extends PreciseEncoder {
-  constructor(public digits: string, input?: number[]) {
+  constructor(
+    public digits: string,
+    input?: number[],
+  ) {
     super(input)
   }
 
-  override finalize(): string {
+  finalize(): string {
     throw Error('not implemented')
   }
 }
 
 export class DigitDecoder extends PreciseDecoder {
-  constructor(public digits: string, public input?: string) {
+  constructor(
+    public digits: string,
+    public input?: string,
+  ) {
     super()
   }
 

@@ -1,8 +1,8 @@
 import assert from 'node:assert'
 import {
-  BASE94_CODER,
-  DistributionSerializerPeer,
-  Protocol,
+  BASE94,
+  DigitEncoder,
+  DigitDecoder,
   frac,
   type DistributionCtx,
 } from 'arithcode'
@@ -34,77 +34,83 @@ interface Fruit {
   name: (typeof fruits)[number]
 }
 
-class FoodDistribution extends DistributionSerializerPeer<Food> {
-  protected override serialize(input: Food) {
-    switch (input.kind) {
-      case 'vegetable':
-        return [0, vegetables.indexOf(input.name)]
-      case 'fast-food':
-        return [1, fastFoods.indexOf(input.name)]
-      case 'fruit':
-        return [2, fruits.indexOf(input.name)]
-    }
-  }
-
-  protected override deserialize(serialized: number[]): Food {
-    switch (serialized[0]) {
-      case 0:
-        return { kind: 'vegetable', name: vegetables[serialized[1]!]! }
-      case 1:
-        return { kind: 'fast-food', name: fastFoods[serialized[1]!]! }
-      case 2:
-        return { kind: 'fruit', name: fruits[serialized[1]!]! }
-      default:
-        throw TypeError(`Unrecognized food kind: ${serialized[0]}`)
-    }
-  }
-
-  protected override distribution(ctx: DistributionCtx) {
-    const kind = ctx.range([
-      // Vegetables
-      frac(1, 5),
-      // Fast foods
-      frac(2, 3),
-      // Fruits
-    ])
-
-    switch (kind) {
-      case 0: // Vegetables
-        ctx.range([
-          // Potato
-          frac(1, 3),
-          // Carrot
-          frac(3, 4),
-          // Onion
-        ])
-        break
-      case 1: // Fast foods
-        ctx.range([
-          // Pizza
-          frac(2, 5),
-          // Hamburger
-          frac(5, 8),
-          // Fried chicken
-        ])
-        break
-      case 2: // Fruits
-        ctx.range([
-          // Apple
-          frac(2, 5),
-          // Banana
-          frac(8, 17),
-          // Orange
-          frac(7, 9),
-          // Strawberry
-        ])
-        break
-    }
+function foodSerialize(input: Food) {
+  switch (input.kind) {
+    case 'vegetable':
+      return [0, vegetables.indexOf(input.name)]
+    case 'fast-food':
+      return [1, fastFoods.indexOf(input.name)]
+    case 'fruit':
+      return [2, fruits.indexOf(input.name)]
   }
 }
 
-const distribution = new FoodDistribution()
-const coder = BASE94_CODER
-const protocol = new Protocol(distribution, coder)
+function foodDeserialize(serialized: number[]): Food {
+  switch (serialized[0]) {
+    case 0:
+      return { kind: 'vegetable', name: vegetables[serialized[1]!]! }
+    case 1:
+      return { kind: 'fast-food', name: fastFoods[serialized[1]!]! }
+    case 2:
+      return { kind: 'fruit', name: fruits[serialized[1]!]! }
+    default:
+      throw TypeError(`Unrecognized food kind: ${serialized[0]}`)
+  }
+}
+
+function foodDistribution(ctx: DistributionCtx) {
+  const kind = ctx.range([
+    // Vegetables
+    frac(1, 5),
+    // Fast foods
+    frac(2, 3),
+    // Fruits
+  ])
+
+  switch (kind) {
+    case 0: // Vegetables
+      ctx.range([
+        // Potato
+        frac(1, 3),
+        // Carrot
+        frac(3, 4),
+        // Onion
+      ])
+      break
+    case 1: // Fast foods
+      ctx.range([
+        // Pizza
+        frac(2, 5),
+        // Hamburger
+        frac(5, 8),
+        // Fried chicken
+      ])
+      break
+    case 2: // Fruits
+      ctx.range([
+        // Apple
+        frac(2, 5),
+        // Banana
+        frac(8, 17),
+        // Orange
+        frac(7, 9),
+        // Strawberry
+      ])
+      break
+  }
+}
+
+function encodeFood(input: Food) {
+  const ctx = new DigitEncoder(BASE94, foodSerialize(input))
+  foodDistribution(ctx)
+  return ctx.finalize()
+}
+
+function decodeFood(input: string) {
+  const ctx = new DigitDecoder(BASE94, input)
+  foodDistribution(ctx)
+  return foodDeserialize(ctx.finalize())
+}
 
 function pickRandom<T>(arr: readonly T[]) {
   return arr[Math.floor(Math.random() * arr.length)] as T
@@ -126,8 +132,8 @@ function pickFood(): Food {
 const food = pickFood()
 console.log(`My food: ${food.name} (${food.kind})`)
 
-const encoded = protocol.encode(food)
+const encoded = encodeFood(food)
 console.log(`Encoded: ${encoded}`)
 
-const decoded = protocol.decode(encoded)
+const decoded = decodeFood(encoded)
 assert.deepStrictEqual(decoded, food)
