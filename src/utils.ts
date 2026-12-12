@@ -1,3 +1,5 @@
+import type { Fraction } from './distribution'
+
 export function abs(v: bigint) {
   return v < 0n ? -v : v
 }
@@ -73,4 +75,37 @@ export function convertDoubleToFraction(value: number) {
       den: 1n << log2den,
     }
   }
+}
+
+export function commonDenominator(
+  aNum: bigint,
+  aDen: bigint,
+  bNum: bigint,
+  bDen: bigint,
+) {
+  const gcdValue = gcd(aDen, bDen)
+  const div =
+    (aDen > 0n && bDen > 0n) || (aDen < 0n && bDen < 0n) ? gcdValue : -gcdValue
+
+  return {
+    den: (aDen / div) * bDen,
+    a: (bDen / div) * aNum,
+    b: (aDen / div) * bNum,
+  }
+}
+
+export function toFraction(value: number | Fraction) {
+  return typeof value === 'object'
+    ? { num: BigInt(value.num), den: BigInt(value.den) }
+    : convertDoubleToFraction(value)
+}
+
+export function toAbsDenFraction(value: number | Fraction) {
+  if (typeof value === 'object') {
+    const num = BigInt(value.num)
+    const den = BigInt(value.den)
+    return den >= 0n ? { num, den } : { num: -num, den: -den }
+  }
+
+  return convertDoubleToFraction(value)
 }
