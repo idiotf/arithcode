@@ -43,13 +43,13 @@ function positionDistribution(ctx: DistributionCtx): Position {
 }
 
 function encodePosition(input: Position) {
-  const ctx = new DigitEncoder(BASE94, positionSerialize(input))
+  const ctx = new DigitEncoder(BASE94).start(positionSerialize(input))
   positionDistribution(ctx)
   return ctx.finalize()
 }
 
 function decodePosition(input: string) {
-  const ctx = new DigitDecoder(BASE94, input)
+  const ctx = new DigitDecoder(BASE94).start(input)
   return positionDistribution(ctx)
 }
 

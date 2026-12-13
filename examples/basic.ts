@@ -15,11 +15,11 @@ function myDistribution(ctx: DistributionCtx) {
 
 const data = [0, 1, 2]
 
-const encoder = new DigitEncoder(BASE94, data)
+const encoder = new DigitEncoder(BASE94).start(data)
 myDistribution(encoder)
 const encoded = encoder.finalize()
 
-const decoder = new DigitDecoder(BASE94, encoded)
+const decoder = new DigitDecoder(BASE94).start(encoded)
 myDistribution(decoder)
 const decoded = decoder.finalize()
 

@@ -1,5 +1,19 @@
-import { convertDoubleToFraction, gcd } from './utils'
-import type { Fraction } from './fraction'
+import { gcd, toFraction } from './utils'
+
+export interface Fraction {
+  readonly num: number | bigint
+  readonly den: number | bigint
+}
+
+export interface BigIntFraction {
+  num: bigint
+  den: bigint
+}
+
+export const frac = (num: number | bigint, den: number | bigint): Fraction => ({
+  num,
+  den,
+})
 
 export type Range = readonly (number | Fraction)[]
 
@@ -24,8 +38,10 @@ export type RangeFrom<T extends Range> = T extends readonly [
   ...infer I,
   unknown,
 ]
-  ? { [K in keyof I]: Fraction }
-  : never
+  ? { [K in keyof I]: BigIntFraction }
+  : T extends readonly []
+    ? never
+    : BigIntFraction[]
 
 export function rangeFrom<const T extends Range>(probabilities: T) {
   if (probabilities.length === 0) {
@@ -34,11 +50,7 @@ export function rangeFrom<const T extends Range>(probabilities: T) {
     )
   }
 
-  const fracProbabilities = probabilities.map((v) =>
-    typeof v === 'number'
-      ? convertDoubleToFraction(v)
-      : { num: BigInt(v.num), den: BigInt(v.den) },
-  )
+  const fracProbabilities = probabilities.map(toFraction)
 
   let totalNum = 0n
   const commonDen = fracProbabilities.reduce(
@@ -48,9 +60,19 @@ export function rangeFrom<const T extends Range>(probabilities: T) {
   fracProbabilities.forEach((v) => {
     v.num = totalNum += v.num * (commonDen / v.den)
   })
-  fracProbabilities.forEach((v) => {
-    v.den = totalNum
-  })
+  fracProbabilities.pop()
 
-  return fracProbabilities.slice(0, -1) as RangeFrom<T>
+  if (totalNum < 0n) {
+    totalNum = -totalNum
+    fracProbabilities.forEach((v) => {
+      v.num = -v.num
+      v.den = totalNum
+    })
+  } else {
+    fracProbabilities.forEach((v) => {
+      v.den = totalNum
+    })
+  }
+
+  return fracProbabilities as RangeFrom<T>
 }
