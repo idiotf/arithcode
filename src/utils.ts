@@ -1,8 +1,6 @@
 import type { Fraction } from './distribution'
 
-export function abs(v: bigint) {
-  return v < 0n ? -v : v
-}
+export const abs = (v: bigint) => v < 0n ? -v : v
 
 export function gcd(a: bigint, b: bigint) {
   a = abs(a)
@@ -21,17 +19,15 @@ export function gcd(a: bigint, b: bigint) {
   return a
 }
 
-export function ceilFraction(num: bigint, den: bigint) {
-  return ((num > 0n && den > 0n) || (num < 0n && den < 0n)) && num % den
+export const ceilFraction = (num: bigint, den: bigint) =>
+  ((num > 0n && den > 0n) || (num < 0n && den < 0n)) && num % den
     ? num / den + 1n
     : num / den
-}
 
-export function isValidArithmeticRange(den: bigint, low: bigint, high: bigint) {
-  return den >= 0n
+export const isValidArithmeticRange = (den: bigint, low: bigint, high: bigint) =>
+  den >= 0n
     ? 0n <= low && low < high && high <= den
     : 0n >= low && low > high && high >= den
-}
 
 const view = new DataView(new ArrayBuffer(8))
 

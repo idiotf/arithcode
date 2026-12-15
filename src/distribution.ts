@@ -1,4 +1,4 @@
-import { gcd, toFraction } from './utils'
+import { gcd, toAbsDenFraction, toFraction } from './utils'
 
 export interface Fraction {
   readonly num: number | bigint
@@ -75,4 +75,47 @@ export function rangeFrom<const T extends Range>(probabilities: T) {
   }
 
   return fracProbabilities as RangeFrom<T>
+}
+
+export function verifyRange<const T extends Range>(range: T) {
+  if (!Array.isArray(range)) {
+    throw TypeError(
+      'verifyRange(): The range must be ' +
+        'an array of numbers or Fraction instances',
+    )
+  }
+  for (let i = 0; i < range.length; ++i) {
+    if (!(i in range)) {
+      throw TypeError(
+        `verifyRange(): The range must not have empty item ` +
+          `(received empty item at index ${i})`,
+      )
+    }
+  }
+
+  let prevNum = 0n
+  let prevDen = 0n
+  return range.map((v, i) => {
+    const fraction = toAbsDenFraction(v)
+    const { num, den } = fraction
+
+    if (num < 0n || den < num) {
+      throw RangeError(
+        `verifyRange(): Invalid distribution edge at index ${i}: ` +
+          `${range[i]!} is out of range 0 ~ 1 (provided ${range.join(', ')})`,
+      )
+    }
+
+    if (prevNum * den > num * prevDen) {
+      throw TypeError(
+        `verifyRange(): Invalid distribution edges at index ${i - 1} / ${i}: ` +
+          `${range[i - 1]!} > ${range[i]!} (provided ${range.join(', ')})`,
+      )
+    }
+
+    prevNum = num
+    prevDen = den
+
+    return fraction
+  }) as { [K in keyof T]: BigIntFraction }
 }
